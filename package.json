@@ -1,0 +1,29 @@
+{
+  "name": "stillness",
+  "version": "0.1.0",
+  "description": "A quiet desktop presence",
+  "main": "main.js",
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/stillness.git"
+  },
+  "keywords": ["electron", "desktop-pet", "companion", "ambient"],
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.stillness.orb",
+    "productName": "Stillness",
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^26.0.12"
+  }
+}

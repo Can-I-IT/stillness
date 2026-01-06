@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stillness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        -webkit-app-region: drag;
+      }
+
+      #orb {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+        box-shadow: 0 0 25px rgba(125, 211, 252, 0.6),
+          0 0 60px rgba(125, 211, 252, 0.35);
+        animation: breathe 6s ease-in-out infinite,
+          float 8s ease-in-out infinite;
+        cursor: move;
+        will-change: transform, opacity, filter;
+        -webkit-app-region: drag;
+      }
+      
+      #orb-wrapper {
+        position: relative;
+        transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      
+      @keyframes initialGlow {
+        0%, 100% {
+          filter: brightness(1) drop-shadow(0 0 15px rgba(125, 211, 252, 0.6));
+        }
+        50% {
+          filter: brightness(1.3) drop-shadow(0 0 30px rgba(125, 211, 252, 0.9));
+        }
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+          filter: brightness(1);
+        }
+        50% {
+          transform: scale(1.06);
+          filter: brightness(1.15);
+        }
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          translate: 0 0;
+        }
+        33% {
+          translate: 2px -14px;
+        }
+        66% {
+          translate: -2px -12px;
+        }
+      }
+      
+      @keyframes micromove {
+        0%, 100% { translate: 0 0; }
+        25% { translate: 0.5px -0.3px; }
+        50% { translate: -0.4px 0.5px; }
+        75% { translate: 0.3px 0.4px; }
+      }
+
+      /* Hover — awareness */
+      #orb:hover {
+        box-shadow: 0 0 35px rgba(125, 211, 252, 0.9),
+          0 0 80px rgba(125, 211, 252, 0.5);
+        animation: breathe 5s ease-in-out infinite,
+          float 7s ease-in-out infinite;
+      }
+
+      /* Click — acknowledgement */
+      #orb:active {
+        transform: scale(0.95);
+        filter: brightness(1.4);
+      }
+
+      /* Wake state */
+      .wake {
+        animation: wake 2.8s ease-out forwards;
+      }
+
+      @keyframes wake {
+        0% {
+          transform: scale(0.9);
+          filter: brightness(0.6);
+          box-shadow: 0 0 10px rgba(125, 211, 252, 0.15);
+          opacity: 0.6;
+        }
+        60% {
+          transform: scale(1.08);
+          filter: brightness(1.35);
+          box-shadow: 0 0 40px rgba(125, 211, 252, 0.8),
+            0 0 90px rgba(125, 211, 252, 0.45);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 25px rgba(125, 211, 252, 0.6),
+            0 0 60px rgba(125, 211, 252, 0.35);
+        }
+      }
+      
+      /* Context menu */
+      #context-menu {
+        position: fixed;
+        background: rgba(15, 23, 42, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(125, 211, 252, 0.3);
+        border-radius: 8px;
+        padding: 4px;
+        display: none;
+        z-index: 1000;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 13px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        transform: scale(0.95);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+      }
+      
+      #context-menu.show {
+        display: block;
+        animation: menuFadeIn 0.15s ease forwards;
+      }
+      
+      @keyframes menuFadeIn {
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      
+      .menu-item {
+        padding: 8px 20px;
+        color: rgba(255, 255, 255, 0.9);
+        cursor: pointer;
+        border-radius: 4px;
+        white-space: nowrap;
+        transition: background 0.15s ease;
+      }
+      
+      .menu-item:hover {
+        background: rgba(125, 211, 252, 0.2);
+        color: #7dd3fc;
+      }
+      
+      .menu-divider {
+        height: 1px;
+        background: rgba(125, 211, 252, 0.2);
+        margin: 4px 0;
+      }
+      
+      /* Click-through indicator */
+      #click-indicator {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.9);
+        color: rgba(125, 211, 252, 0.8);
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 11px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+        border: 1px solid rgba(125, 211, 252, 0.3);
+      }
+      
+      #click-indicator.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="orb-wrapper">
+      <div id="orb"></div>
+    </div>
+    
+    <div id="context-menu">
+      <div class="menu-item" id="menu-reset">Reset Position</div>
+      <div class="menu-item" id="menu-minimize">Minimize</div>
+      <div class="menu-divider"></div>
+      <div class="menu-item" id="menu-quit">Quit</div>
+    </div>
+    
+    <div id="click-indicator">Click-through enabled</div>
+
+    <script>
+      const orb = document.getElementById("orb");
+      const wrapper = document.getElementById("orb-wrapper");
+      const contextMenu = document.getElementById("context-menu");
+      
+      let calmTimer;
+      let state = {
+        curious: 0,      // 0 to 1 gradient
+        lonely: 0,       // 0 to 1 gradient
+        opacity: 1,
+        brightness: 1,
+        scale: 1
+      };
+
+      // Context menu handlers
+      orb.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        contextMenu.style.left = e.clientX + "px";
+        contextMenu.style.top = e.clientY + "px";
+        contextMenu.classList.add("show");
+      });
+
+      document.addEventListener("click", () => {
+        contextMenu.classList.remove("show");
+      });
+
+      document.getElementById("menu-quit").addEventListener("click", () => {
+        window.orbAPI.quit();
+      });
+
+      document.getElementById("menu-minimize").addEventListener("click", () => {
+        window.orbAPI.minimize();
+      });
+
+      document.getElementById("menu-reset").addEventListener("click", () => {
+        window.orbAPI.resetPosition();
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          window.orbAPI.minimize();
+        }
+      });
+
+      // Smooth lerp helper
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function resetCalm() {
+        clearTimeout(calmTimer);
+        state.opacity = 1;
+
+        calmTimer = setTimeout(() => {
+          state.opacity = 0.75;
+        }, 45000);
+      }
+
+      ["mousemove", "click", "mouseenter"].forEach((evt) =>
+        document.addEventListener(evt, resetCalm)
+      );
+
+      resetCalm();
+
+      let cx = window.innerWidth / 2;
+      let cy = window.innerHeight / 2;
+      let mouseX = cx;
+      let mouseY = cy;
+      let targetX = 0;
+      let targetY = 0;
+      let currentX = 0;
+      let currentY = 0;
+
+      // Single unified mousemove handler
+      document.addEventListener("mousemove", (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+      });
+
+      document.addEventListener("mouseleave", () => {
+        targetX = 0;
+        targetY = 0;
+      });
+
+      // Main animation loop - smooth and coordinated
+      function animate() {
+        const dx = mouseX - cx;
+        const dy = mouseY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        // Calculate base movement (when not curious)
+        if (state.curious < 0.5) {
+          const max = 6;
+          const normDist = dist || 1;
+          targetX = (dx / normDist) * Math.min(max, normDist / 80);
+          targetY = (dy / normDist) * Math.min(max, normDist / 80);
+        } else {
+          // Curious mode - more pronounced following
+          targetX = dx / 140;
+          targetY = dy / 140;
+        }
+
+        // Smooth lerp to target
+        currentX = lerp(currentX, targetX, 0.08);
+        currentY = lerp(currentY, targetY, 0.08);
+
+        // Apply smooth state changes
+        const finalOpacity = lerp(1, 0.65, state.lonely) * state.opacity;
+        const finalBrightness = lerp(1, 0.85, state.lonely) * state.brightness;
+
+        wrapper.style.transform = `translate(${currentX}px, ${currentY}px)`;
+        orb.style.opacity = finalOpacity;
+        orb.style.filter = `brightness(${finalBrightness})`;
+        
+        requestAnimationFrame(animate);
+      }
+      
+      animate();
+
+      orb.classList.add("wake");
+      setTimeout(() => orb.classList.remove("wake"), 3000);
+      
+      // Initial glow pulse
+      wrapper.style.animation = "initialGlow 2s ease-in-out 2";
+      setTimeout(() => {
+        wrapper.style.animation = "";
+      }, 4000);
+
+      let lastMove = Date.now();
+
+      document.addEventListener("mousemove", () => {
+        lastMove = Date.now();
+        state.curious = 0;
+      });
+
+      // Gradually become curious after idle
+      setInterval(() => {
+        const idleTime = Date.now() - lastMove;
+        if (idleTime > 10000) {
+          state.curious = Math.min(state.curious + 0.02, 1);
+        }
+      }, 100);
+
+      // Gradually become lonely/dim
+      let isClickThrough = false;
+      const clickIndicator = document.getElementById("click-indicator");
+      
+      setInterval(() => {
+        const idle = Date.now() - lastMove;
+
+        if (idle > 120000) {
+          state.lonely = Math.min(state.lonely + 0.005, 1); // Slower fade
+        } else if (idle < 30000) {
+          state.lonely = Math.max(state.lonely - 0.015, 0);
+        }
+        
+        // Enable click-through when very idle (5 min)
+        if (idle > 300000 && !isClickThrough) {
+          isClickThrough = true;
+          window.orbAPI.setClickThrough(true);
+          clickIndicator.classList.add("show");
+          setTimeout(() => clickIndicator.classList.remove("show"), 3000);
+        } else if (idle < 300000 && isClickThrough) {
+          isClickThrough = false;
+          window.orbAPI.setClickThrough(false);
+        }
+      }, 100);
+
+      // Playful hops - using state instead of direct manipulation
+      let lastPlay = 0;
+
+      setInterval(() => {
+        const now = Date.now();
+        const idle = now - lastMove;
+
+        if (idle < 20000 && now - lastPlay > 180000) {
+          if (Math.random() < 0.25) {
+            lastPlay = now;
+
+            const hopX = (Math.random() - 0.5) * 16;
+            const hopY = -8;
+
+            // Store original position
+            const origX = currentX;
+            const origY = currentY;
+
+            // Quick hop
+            targetX = origX + hopX;
+            targetY = origY + hopY;
+            state.brightness = 1.35;
+
+            setTimeout(() => {
+              targetX = origX;
+              targetY = origY;
+              state.brightness = 1;
+            }, 420);
+          }
+        }
+      }, 4000);
+
+      // Add subtle breathing variation
+      let breatheOffset = 0;
+      setInterval(() => {
+        breatheOffset = (breatheOffset + 0.1) % (Math.PI * 2);
+        const variation = 0.5 + Math.sin(breatheOffset) * 0.3;
+        orb.style.animationDuration = `${6 + variation}s, ${8 + variation * 1.2}s`;
+      }, 2000);
+
+      // Micro movements when very idle (feels alive)
+      setInterval(() => {
+        const idle = Date.now() - lastMove;
+        if (idle > 60000 && !wandering) {
+          const microX = (Math.random() - 0.5) * 0.8;
+          const microY = (Math.random() - 0.5) * 0.8;
+          targetX += microX;
+          targetY += microY;
+        }
+      }, 8000);
+
+      // --- Memory ---
+      const memoryKey = "stillness-memory";
+      const memory = JSON.parse(localStorage.getItem(memoryKey)) || {
+        hue: 200, // base blue
+        familiarity: 0, // slow trust
+      };
+
+      // Apply memory on load
+      orb.style.background = `radial-gradient(
+  circle at 30% 30%,
+  hsl(${memory.hue}, 90%, 75%),
+  hsl(${memory.hue}, 90%, 45%)
+)`;
+
+      // Familiarity gently increases per session
+      memory.familiarity = Math.min(memory.familiarity + 1, 100);
+
+      // Click = tiny color memory shift + joy reaction
+      orb.addEventListener("click", () => {
+        memory.hue += Math.random() > 0.5 ? 1 : -1;
+        memory.hue = Math.max(190, Math.min(215, memory.hue));
+
+        orb.style.background = `radial-gradient(
+    circle at 30% 30%,
+    hsl(${memory.hue}, 90%, 75%),
+    hsl(${memory.hue}, 90%, 45%)
+  )`;
+
+        // Little joy burst
+        state.brightness = 1.4;
+        setTimeout(() => {
+          state.brightness = 1;
+        }, 300);
+
+        localStorage.setItem(memoryKey, JSON.stringify(memory));
+      });
+
+      // Save familiarity
+      localStorage.setItem(memoryKey, JSON.stringify(memory));
+
+      let lastInteraction = Date.now();
+      let wandering = false;
+
+      ["mousemove", "click"].forEach((evt) =>
+        document.addEventListener(evt, () => {
+          lastInteraction = Date.now();
+          if (wandering) {
+            wandering = false;
+            setTimeout(() => {
+              window.orbAPI.stopWander();
+            }, 150); // tiny "caught" reaction
+          }
+        })
+      );
+
+      setInterval(() => {
+        const idle = Date.now() - lastInteraction;
+
+        if (idle > 600000 && !wandering) {
+          // 10 minutes
+          wandering = true;
+          window.orbAPI.startWander();
+        }
+      }, 5000);
+    </script>
+  </body>
+</html>
